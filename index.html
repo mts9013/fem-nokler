@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gavekort med fem nøkler</title>
-<meta name="claude:search" content="Et interaktivt julegavekort låst med fem puslespill: Binairo, Connections, Sedecordle, Telt og trær og Nonogram. Når alle fem nøklene er funnet, krasjer kortet på liksom, det blir mørkt, og mange øyne blunker, og etter en lysbryter og et garnnøste kommer en tegnet kattunge fram som stjeler musepekeren, vil kose og får navn. Snø daler bak kortet. Dyp rød konvolutt med gull og snø, likner en escape room-julekalender.">
+<meta name="claude:search" content="Et interaktivt julegavekort låst med fem puslespill: Binairo, Connections, Sedecordle, Telt og trær og Nonogram. Når alle fem nøklene er funnet, krasjer kortet på liksom, det blir mørkt, og mange øyne blunker, med rolig lofi-julemusikk og bjeller under puslespillene, og etter en lysbryter og et garnnøste kommer en tegnet kattunge fram som stjeler musepekeren, vil kose og får navn. Snø daler bak kortet. Dyp rød konvolutt med gull og snø, likner en escape room-julekalender.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -213,7 +213,7 @@ html.glitching header,html.glitching main{animation:gl .11s steps(2) infinite}
    <div class="seal" id="locks"></div>
    <div class="env-txt" id="envTxt">Gavekort<small id="lockTxt">0 av 5 nøkler</small></div>
   </div>
-  <div class="prog"><span id="progTxt">Trykk på en lås for å begynne</span><button class="btn" id="resetAll" style="background:transparent;color:#f3d9d0;border-color:#ffffff44;min-height:36px">Start på nytt</button></div>
+  <div class="prog"><span id="progTxt">Trykk på en lås for å begynne</span><button class="btn" id="lofiBtn" aria-pressed="true" style="background:transparent;color:#f3d9d0;border-color:#ffffff44;min-height:36px;margin-left:auto">Musikk: på</button><button class="btn" id="resetAll" style="background:transparent;color:#f3d9d0;border-color:#ffffff44;min-height:36px">Start på nytt</button></div>
  </div>
 </header>
 
@@ -637,6 +637,48 @@ function dropBall(){const tr=document.querySelector('#fin .tree');if(!tr)return;
    if(T.x<30){T.x=30;T.vx=Math.abs(T.vx)*.6}if(T.x>innerWidth-30){T.x=innerWidth-30;T.vx=-Math.abs(T.vx)*.6}}
   T.el.style.transform=`translate(${T.x-13}px,${T.y-13}px) rotate(${T.x*4}deg)`;T.loop=requestAnimationFrame(step)};step()}
 
+
+/* Lofi-julemusikk under puslespillene: myke akkorder, bass, dempede trommer, slådebjeller og knitring. */
+const LO={on:true,playing:false,timer:0,step:0,next:0,bus:null,crk:null};
+try{LO.on=localStorage.getItem('gk-lofi')!=='0'}catch(e){}
+const BPM=74,S16=60/BPM/4;
+const LCH=[[48,[64,67,71,74]],[45,[64,67,69,72]],[50,[65,69,72,76]],[43,[65,67,71,74]]]; /* Cmaj9, Am7, Dm9, G9 (bass, akkord som midi) */
+const LMEL=[76,79,81,84,79,76,74,72];
+const mf=m=>440*2**((m-69)/12);
+function loBus(){const a=AC;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3800;lp.Q.value=.5;const g=a.createGain();g.gain.value=0;lp.connect(g).connect(mst());LO.bus=lp;LO.out=g;
+ const n=noise(a,4);n.loop=true;const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2400;bp.Q.value=.6;const cg=a.createGain();cg.gain.value=.012;n.connect(bp).connect(cg).connect(g);n.start();LO.crk=n}
+function ep(t,m,v,len){const a=AC,o=a.createOscillator(),o2=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();
+ o.type='triangle';o.frequency.value=mf(m);o2.type='sine';o2.frequency.value=mf(m)*2.003;f.type='lowpass';f.frequency.setValueAtTime(2200,t);f.frequency.exponentialRampToValueAtTime(700,t+len);
+ const g2=a.createGain();g2.gain.value=.25;o2.connect(g2).connect(g);o.connect(g);g.connect(f).connect(LO.bus);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(v*.4,t+.5);g.gain.exponentialRampToValueAtTime(.0005,t+len);
+ [o,o2].forEach(x=>{x.start(t);x.stop(t+len+.05)})}
+function bass(t,m,len){const a=AC,o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=mf(m-12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.38,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(LO.bus);o.start(t);o.stop(t+len+.05)}
+function kick(t){const a=AC,o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(42,t+.14);g.gain.setValueAtTime(.7,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(LO.bus);o.start(t);o.stop(t+.32)}
+function snare(t){const a=AC,n=noise(a,.25),b=a.createBiquadFilter(),g=a.createGain();b.type='bandpass';b.frequency.value=1700;b.Q.value=.8;g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);n.connect(b).connect(g).connect(LO.bus);n.start(t)}
+function hat(t,v){const a=AC,n=noise(a,.06),h=a.createBiquadFilter(),g=a.createGain();h.type='highpass';h.frequency.value=7000;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.045);n.connect(h).connect(g).connect(mst());n.start(t)}
+/* slådebjeller: flere små metalliske klirr rett etter hverandre */
+function jingle(t,v){const a=AC;for(let i=0;i<4;i++){const d=t+i*.009+Math.random()*.006,n=noise(a,.09),b=a.createBiquadFilter(),h=a.createBiquadFilter(),g=a.createGain();
+ b.type='bandpass';b.frequency.value=6500+Math.random()*3500;b.Q.value=9;h.type='highpass';h.frequency.value=4500;
+ const gv=v*(.5+Math.random()*.6);g.gain.setValueAtTime(0,d);g.gain.linearRampToValueAtTime(gv,d+.002);g.gain.exponentialRampToValueAtTime(.0005,d+.07+Math.random()*.05);
+ n.connect(b).connect(h).connect(g).connect(mst());n.start(d)}}
+function bell(t,m,v){const a=AC;[[1,1],[2.76,.35],[5.4,.12]].forEach(([r,k])=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=mf(m)*r;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*k,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+1.4/r);o.connect(g).connect(LO.bus);o.start(t);o.stop(t+1.5)})}
+function loStep(t,s){const bar=Math.floor(s/16)%4,st=s%16,[b,ch]=LCH[bar],sw=st%2?S16*.18:0;t+=sw;
+ if(st===0){ch.forEach((m,i)=>ep(t+i*.018,m,.17,S16*15));bass(t,b,S16*7)}
+ if(st===10)bass(t,b+7,S16*5);
+ if(st===0||st===7||st===10)kick(t);
+ if(st===4||st===12)snare(t);
+ if(st%2===0)hat(t,st%4===0?.03:.018);
+ if(st%2===0)jingle(t,st%4===0?.06:.035);
+ if(Math.floor(s/64)%2===1&&(st===2||st===6||st===14)&&Math.random()<.7)bell(t,LMEL[Math.floor(Math.random()*LMEL.length)],.05)}
+function loTick(){const a=AC;if(!a||!LO.playing)return;while(LO.next<a.currentTime+.25){loStep(LO.next,LO.step++);LO.next+=S16}}
+function lofiStart(){if(!LO.on||LO.playing||$('fin').classList.contains('on'))return;const a=ac();if(!a)return;if(!LO.bus)loBus();
+ LO.playing=true;LO.step=0;LO.next=a.currentTime+.1;LO.out.gain.cancelScheduledValues(a.currentTime);LO.out.gain.setTargetAtTime(.32,a.currentTime,.8);clearInterval(LO.timer);LO.timer=setInterval(loTick,40);loTick()}
+function lofiStop(fast){if(!LO.playing)return;LO.playing=false;clearInterval(LO.timer);const a=AC;if(a&&LO.out){LO.out.gain.cancelScheduledValues(a.currentTime);LO.out.gain.setTargetAtTime(0,a.currentTime,fast?.05:.4)}}
+function lofiBtn(){const b=$('lofiBtn');if(!b)return;b.textContent='Musikk: '+(LO.on?'på':'av');b.setAttribute('aria-pressed',LO.on)}
+document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#lofiBtn'))return;lofiStart()});
+document.addEventListener('keydown',()=>lofiStart());
+document.addEventListener('click',e=>{if(!e.target.closest('#lofiBtn'))return;LO.on=!LO.on;try{localStorage.setItem('gk-lofi',LO.on?'1':'0')}catch(x){}lofiBtn();LO.on?lofiStart():lofiStop()});
+
 /* snø bak kortet */
 function initSnow(){const c=$('snow');if(!c)return;const x=c.getContext('2d');let W=0,H=0,last=0;
  const fl=Array.from({length:130},()=>({x:Math.random(),y:Math.random(),r:.8+Math.random()**2.2*3.6,s:Math.random()*6.28}));
@@ -673,6 +715,7 @@ async function startFinale(){
  later(()=>{if(f().querySelector('.dlg'))crash()},6000);
 }
 async function crash(){
+ lofiStop(true);
  const id=FIN.run,fin=f();if(fin.dataset.crashed===String(id))return;fin.dataset.crashed=id;
  fin.innerHTML=`<div class="bars">${[...Array(7)].map(()=>`<i style="top:${Math.random()*95}%;height:${4+Math.random()*30}px;background:hsl(${Math.random()*360} 90% 55%);animation-delay:-${Math.random()}s"></i>`).join('')}</div><div class="scan"></div>`;
  document.documentElement.classList.remove('busy');document.documentElement.classList.add('glitching');
@@ -782,7 +825,7 @@ function askName(){K.named=true;const p=$('namep');$('hint').classList.remove('o
 }
 function nameDone(){const v=$('kitName').value.trim();if(!v)return;
  S.fin={name:v};save();$('endName').textContent=v;$('namep').classList.add('done');K.mode='final';setTag(v);$('room').classList.add('mem');showDone()}
-function closeFin(){resetFin();showDone()}
+function closeFin(){resetFin();showDone();lofiStart()}
 function showDone(){const gt=$('giftTxt');$('giftFrom').style.visibility='';
  if(S.fin){gt.textContent='';gt.append('Gaven din er en kattunge. Vi finner den sammen, du og jeg. Navn så lenge: ',Object.assign(document.createElement('b'),{textContent:S.fin.name}),'.')}
  $('replay').style.display=Object.keys(S.solved).length===5?'':'none'}
@@ -805,7 +848,7 @@ function start(d){
  let saved=d&&d.S;
  if(!saved){try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
  S=Object.assign(fresh(),saved||{});
- render();showDone();initSnow();
+ render();showDone();initSnow();lofiBtn();
 }
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
